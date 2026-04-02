@@ -42,6 +42,7 @@ import './el.js';
 </script>
 ```
 
+
 ## Quick Start
 
 ```javascript
@@ -66,6 +67,140 @@ const card = el('div')
   ])
   .get();
 ```
+
+---
+
+## Example: Countdown Timer with Notification
+
+This project demonstrates a countdown timer built with el.js, including browser notification when the countdown ends. The UI is fully composed using el.js chaining API.
+
+```javascript
+import './el.js';
+
+const targetDate = new Date('2026-04-09T12:00:00');
+let swRegistration = null;
+
+function scheduleNotificationInSW() {
+  if (!swRegistration || !swRegistration.active) return;
+  swRegistration.active.postMessage({
+    type: 'SCHEDULE_NOTIFICATION',
+    title: 'Launch Selesai',
+    body: 'Countdown selesai! Sekarang waktunya membuka halaman baru.',
+    timestamp: targetDate.getTime()
+  });
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .then((registration) => {
+      swRegistration = registration;
+      return navigator.serviceWorker.ready;
+    })
+    .then(() => {
+      if (Notification.permission === 'granted') {
+        scheduleNotificationInSW();
+      }
+    });
+}
+
+function requestNotificationPermission() {
+  if (!('Notification' in window)) {
+    alert('Browser tidak mendukung notifikasi.');
+    return;
+  }
+  Notification.requestPermission().then((permission) => {
+    if (permission !== 'granted') {
+      alert('Izin notifikasi dibutuhkan untuk menerima pemberitahuan saat countdown selesai.');
+    } else {
+      alert('Notifikasi akan dikirim ketika countdown selesai.');
+      scheduleNotificationInSW();
+    }
+  });
+}
+
+function sendFinishNotification() {
+  const title = 'Launch Selesai';
+  const body = 'Countdown selesai! Sekarang waktunya membuka halaman baru.';
+  if (swRegistration && swRegistration.active) {
+    swRegistration.active.postMessage({ type: 'SHOW_NOTIFICATION', title, body });
+    return;
+  }
+  if (Notification.permission === 'granted') {
+    new Notification(title, { body });
+  }
+}
+
+const app = el('div').class('min-h-screen flex items-center justify-center px-4 py-10 sm:px-6 sm:py-12 bg-slate-900').child(
+  el('div').class('w-full max-w-3xl bg-slate-800/95 border border-slate-700 rounded-[32px] p-6 sm:p-10 shadow-[0_30px_80px_rgba(15,23,42,0.65)]').child([
+    el('div').class('text-center mb-8').child([
+      el('p').class('text-[10px] sm:text-sm uppercase tracking-[0.35em] text-cyan-300 mb-3').text('Coming Soon'),
+      el('h1').class('text-3xl sm:text-4xl md:text-5xl font-semibold text-white mb-4').text('Launching soon'),
+      el('p').class('text-slate-400 text-sm sm:text-base md:text-lg leading-6').text('A fresh experience is on the way. Stay tuned and join us when the countdown ends.')
+    ]),
+    el('div').class('grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8').child([
+      el('div').class('rounded-[24px] bg-slate-900/80 border border-slate-700 p-5 sm:p-6').child([
+        el('div').id('days').class('text-4xl sm:text-5xl font-bold text-cyan-300').text('--'),
+        el('div').class('mt-3 text-xs uppercase tracking-[0.35em] text-slate-500').text('Days')
+      ]),
+      el('div').class('rounded-[24px] bg-slate-900/80 border border-slate-700 p-6').child([
+        el('div').id('hours').class('text-5xl font-bold text-cyan-300').text('--'),
+        el('div').class('mt-3 text-xs uppercase tracking-[0.35em] text-slate-500').text('Hours')
+      ]),
+      el('div').class('rounded-[24px] bg-slate-900/80 border border-slate-700 p-6').child([
+        el('div').id('minutes').class('text-5xl font-bold text-cyan-300').text('--'),
+        el('div').class('mt-3 text-xs uppercase tracking-[0.35em] text-slate-500').text('Minutes')
+      ]),
+      el('div').class('rounded-[24px] bg-slate-900/80 border border-slate-700 p-6').child([
+        el('div').id('seconds').class('text-5xl font-bold text-cyan-300').text('--'),
+        el('div').class('mt-3 text-xs uppercase tracking-[0.35em] text-slate-500').text('Seconds')
+      ])
+    ]),
+    el('div').class('text-center').child([
+      el('p').class('text-slate-400 text-sm sm:text-base mb-6 leading-6').text('Keep this page open and watch the timer tick down. We will be ready shortly.'),
+      el('button').id('notify-button').class('inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-cyan-500 px-8 py-3 text-sm font-semibold uppercase tracking-[0.35em] text-slate-900 transition hover:bg-cyan-400').text('Notify Me')
+    ])
+  ])
+);
+
+document.getElementById('app').appendChild(app.get());
+
+const refs = {
+  days: document.getElementById('days'),
+  hours: document.getElementById('hours'),
+  minutes: document.getElementById('minutes'),
+  seconds: document.getElementById('seconds')
+};
+
+function pad(value) {
+  return String(value).padStart(2, '0');
+}
+
+function updateCountdown() {
+  const now = Date.now();
+  const diff = Math.max(0, targetDate - now);
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+  refs.days.textContent = String(days).padStart(2, '0');
+  refs.hours.textContent = pad(hours);
+  refs.minutes.textContent = pad(minutes);
+  refs.seconds.textContent = pad(seconds);
+
+  if (diff === 0) {
+    clearInterval(timerInterval);
+    sendFinishNotification();
+  }
+}
+
+updateCountdown();
+const timerInterval = setInterval(updateCountdown, 1000);
+
+document.getElementById('notify-button').addEventListener('click', requestNotificationPermission);
+```
+
+This example shows how el.js can be used to build a complete countdown timer UI, including notification logic, using only chaining API and without manual DOM manipulation.
 
 ## Features
 
