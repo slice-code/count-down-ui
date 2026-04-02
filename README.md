@@ -1,8 +1,17 @@
+
 # el.js
 
 [![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/gugusdarmayanto)
 
 A lightweight, chainable DOM manipulation library for modern JavaScript applications.
+
+---
+
+## About Countdown Example
+
+This project includes a real-world example: a **countdown timer** built entirely with el.js. The countdown timer demonstrates how to use el.js chaining API to create a dynamic UI that counts down to a target date, displays days/hours/minutes/seconds, and triggers a browser notification when the countdown ends. All UI elements and event logic are composed using el.js, without manual DOM manipulation.
+
+You can find the full countdown implementation in the "Example: Countdown Timer with Notification" section below.
 
 ## Installation
 
